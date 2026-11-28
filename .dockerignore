@@ -1,0 +1,8 @@
+**
+!Dockerfile
+!pyproject.toml
+!uv.lock
+!src/
+!src/**/*.py
+!src/*.py
+/.test-state/

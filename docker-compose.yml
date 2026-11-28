@@ -1,0 +1,44 @@
+services:
+  apertus:
+    image: arca-ai-apertus-8b-model:${APERTUS_IMAGE_TAG:-dev}
+    platform: linux/amd64
+    build:
+      context: .
+    restart: unless-stopped
+    init: true
+    environment:
+      APERTUS_API_KEY: ${APERTUS_API_KEY:?Set a random private key in .env}
+      APERTUS_CHECKPOINT: /model
+      APERTUS_HOST: 0.0.0.0
+      APERTUS_PORT: "${APERTUS_PORT:-8008}"
+      APERTUS_DEVICE: "${APERTUS_DEVICE:-cuda:0}"
+    ports:
+      - "127.0.0.1:${APERTUS_PORT:-8008}:${APERTUS_PORT:-8008}"
+    volumes:
+      - type: bind
+        source: ${APERTUS_CHECKPOINT:?Set the checkpoint directory in .env}
+        target: /model
+        read_only: true
+        bind:
+          create_host_path: false
+    deploy:
+      resources:
+        limits:
+          cpus: "${APERTUS_CPU_LIMIT:-12}"
+          memory: ${APERTUS_MEMORY_LIMIT:-48G}
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os, urllib.request; urllib.request.urlopen('http://127.0.0.1:' + os.environ['APERTUS_PORT'] + '/health', timeout=3).close()"]
+      interval: 30s
+      timeout: 5s
+      start_period: 10m
+      retries: 3
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
